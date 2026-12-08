@@ -24,6 +24,29 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    /*
+     * To apper fra samme kode:
+     *
+     *   vanlig    – no.haugemaskin.mobil, telefonappen de 200 bruker. Uendret.
+     *   nettbrett – no.haugemaskin.nettbrett, «Hauge Maskin Nettbrett», for
+     *               nettbrett som står låst som kiosk for de ansatte.
+     *
+     * Alt som bare gjelder kiosk ligger i src/nettbrett/ – låsen, admin-PIN-en
+     * og enhetseier-mottakeren. Vanlig-appen får ikke med seg en linje av det.
+     * Se docs/nettbrett.md.
+     *
+     * Bygg: gradlew assembleVanligRelease / assembleNettbrettRelease
+     */
+    flavorDimensions "utgave"
+    productFlavors {
+        vanlig {
+            dimension "utgave"
+        }
+        nettbrett {
+            dimension "utgave"
+            applicationId "no.haugemaskin.nettbrett"
+        }
+    }
     signingConfigs {
         release {
             if (nokkel.containsKey('storeFile')) {

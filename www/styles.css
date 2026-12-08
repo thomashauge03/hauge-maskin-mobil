@@ -592,3 +592,35 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .port-del[hidden] { display: none; }
 .port-del .knapp-stor { margin-top: 8px; }
 .port-del .tekstknapp { margin-top: 6px; }
+
+/* ---------- Hauge Maskin Nettbrett (kiosk) ----------
+   Bare i nettbrett-utgaven, se kiosk.js. */
+
+/* Låst: de ansatte skal ikke logge ut kiosk-brukeren, og ikke laste ned noe
+   som låsen uansett stopper. Admin ser alt når nettbrettet er låst opp. */
+body.kiosk-laast #omLoggUt,
+body.kiosk-laast .portUt,
+body.kiosk-laast #oppdatering,
+body.kiosk-laast #omSjekk { display: none !important; }
+
+/* Over åpningsfilmen (200) og porten (100): første gang må PIN-en velges før
+   noe annet. */
+.kiosk-pin { z-index: 400; }
+.kiosk-pin[hidden] { display: none; }
+.kiosk-pin .tekstknapp[hidden] { display: none; }
+.kiosk-pin input[hidden] { display: none; }
+
+.kiosk-bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 150;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 10px 14px calc(10px + var(--trygg-botn));
+  background: #2a0006; border-top: 2px solid var(--raud);
+  font-size: 14px;
+}
+.kiosk-bar[hidden] { display: none; }
+.kiosk-bar-tekst { flex: 1 1 200px; min-width: 0; }
+.kiosk-bar .knapp { padding: 10px 16px; font-size: 14px; }
+.kiosk-bar-knapp {
+  padding: 10px 14px; border: 1px solid var(--strek); border-radius: 12px;
+  background: var(--botn-2); font-size: 14px;
+}

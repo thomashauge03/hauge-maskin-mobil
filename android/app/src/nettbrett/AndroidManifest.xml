@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Legges oppå src/main/AndroidManifest.xml, bare i nettbrett-utgaven. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Hjem-skjerm: på et kiosk-nettbrett gjør KioskPlugin appen til fast
+             hjem-skjerm, så den kommer fram etter en omstart og når noen
+             trykker Hjem. Uten filteret kan den ikke bli det. -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- Låser igjen etter 15 minutter. Bare alarmen vår når den. -->
+        <receiver
+            android:name=".KioskVakt"
+            android:exported="false" />
+
+        <receiver
+            android:name=".KioskAdmin"
+            android:exported="true"
+            android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data
+                android:name="android.app.device_admin"
+                android:resource="@xml/kiosk_admin" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

@@ -1,0 +1,368 @@
+package no.haugemaskin.mobil;
+
+import android.app.Activity;
+import android.app.ActivityManager;
+import android.app.admin.DevicePolicyManager;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.SharedPreferences;
+import android.content.pm.ApplicationInfo;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.Settings;
+import android.util.Log;
+
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+
+import java.security.SecureRandom;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Kiosk-låsen i Hauge Maskin Nettbrett.
+ *
+ * Alt her virker bare når appen er ENHETSEIER på nettbrettet. Det blir den
+ * bare på et nettbrett som er tilbakestilt uten Google-konto og satt opp med
+ * adb – se docs/nettbrett.md. Ellers svarer status() enhetseier: false, og
+ * ingenting blir låst.
+ *
+ * Som enhetseier:
+ *  - låser appen seg fast (Lock Task Mode): ingen statuslinje, ingen Hjem
+ *    eller oversikt, bare appen og Chrome (som viser systemene).
+ *  - er appen fast hjem-skjerm, så den kommer fram etter en omstart.
+ *  - er skjermlåsen av, så nettbrettet våkner rett i appen.
+ *
+ * Admin låser opp med PIN-en. Etter 15 minutter låser nettbrettet seg igjen
+ * (se KioskVakt)
+ * av seg selv, og etter en omstart er det alltid låst.
+ */
+@CapacitorPlugin(name = "Kiosk")
+public class KioskPlugin extends Plugin {
+
+    private static final String TAG = "HmKiosk";
+    private static final String LAGER = "kiosk";
+
+    /** Når nettbrettet låser seg igjen. 0 = låst. Bare i minnet: en omstart låser. */
+    private static long opplastTil = 0L;
+
+    private final Handler hand = new Handler(Looper.getMainLooper());
+
+    // ---------- Fra JavaScript ----------
+
+    @PluginMethod
+    public void status(PluginCall call) {
+        call.resolve(status());
+    }
+
+    /** Første gang, eller når nettbrettet er låst opp: velg ny PIN. */
+    @PluginMethod
+    public void settPin(PluginCall call) {
+        String pin = call.getString("pin");
+        if (!KioskRegel.gyldigPin(pin)) {
+            call.reject("PIN-en må være 4 til 8 sifre.");
+            return;
+        }
+        if (harPin() && !erOpplast()) {
+            call.reject("Lås opp med den gamle PIN-en først.");
+            return;
+        }
+        String salt = nyttSalt();
+        lager().edit()
+            .putString("salt", salt)
+            .putString("pin", KioskRegel.hash(pin, salt))
+            .putInt("feil", 0)
+            .putLong("sperretTil", 0L)
+            .apply();
+        call.resolve(status());
+    }
+
+    @PluginMethod
+    public void lasOpp(PluginCall call) {
+        if (!erEier()) { call.reject("Nettbrettet er ikke satt opp som kiosk."); return; }
+        String feil = sjekkPin(call.getString("pin"));
+        if (feil != null) { call.reject(feil); return; }
+
+        long varighet = KioskRegel.OPPLAST_MS;
+        // Bare i testbygg: kortere tid, så selvlåsingen kan prøves uten å vente
+        boolean testbygg = (getContext().getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+        // getInt, ikke getLong: Capacitor gir null for tall som ikke er Long
+        Integer testMs = call.getInt("testMs");
+        if (testbygg && testMs != null && testMs > 0) varighet = testMs;
+
+        opplastTil = System.currentTimeMillis() + varighet;
+        planleggLas(varighet);
+        paaUi(() -> {
+            slipp();
+            svarEtterpaa(call);
+        });
+    }
+
+    @PluginMethod
+    public void las(PluginCall call) {
+        opplastTil = 0L;
+        avlysLas();
+        paaUi(() -> {
+            las();
+            svarEtterpaa(call);
+        });
+    }
+
+    /** Bare mens nettbrettet er låst opp. */
+    @PluginMethod
+    public void apneInnstillinger(PluginCall call) {
+        if (!erOpplast()) { call.reject("Lås opp først."); return; }
+        Intent i = new Intent(Settings.ACTION_SETTINGS);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        getContext().startActivity(i);
+        call.resolve();
+    }
+
+    /**
+     * Gjør nettbrettet til et vanlig nettbrett igjen, uten tilbakestilling.
+     * Etterpå kan appen avinstalleres som en hvilken som helst app.
+     */
+    @PluginMethod
+    public void fjern(PluginCall call) {
+        if (!erEier()) { call.reject("Nettbrettet er ikke satt opp som kiosk."); return; }
+        if (harPin()) {
+            String feil = sjekkPin(call.getString("pin"));
+            if (feil != null) { call.reject(feil); return; }
+        }
+        opplastTil = 0L;
+        avlysLas();
+        paaUi(() -> {
+            Context ctx = getContext();
+            DevicePolicyManager dpm = dpm();
+            ComponentName admin = KioskAdmin.navn(ctx);
+            try {
+                slipp();
+                dpm.clearPackagePersistentPreferredActivities(admin, ctx.getPackageName());
+                dpm.setKeyguardDisabled(admin, false);
+                dpm.setLockTaskPackages(admin, new String[0]);
+                dpm.clearDeviceOwnerApp(ctx.getPackageName());
+                lager().edit().clear().apply();
+                call.resolve(status());
+            } catch (Exception e) {
+                Log.w(TAG, "fjern", e);
+                call.reject("Fikk ikke fjernet kiosk-oppsettet: " + e.getMessage());
+            }
+        });
+    }
+
+    // ---------- Livsløp ----------
+
+    @Override
+    protected void handleOnResume() {
+        // Hver gang appen kommer fram – også etter en omstart, siden den er
+        // hjem-skjerm – låses den, med mindre admin har låst opp.
+        if (erEier() && !erOpplast()) las();
+    }
+
+    // ---------- Låsen ----------
+
+    private void las() {
+        if (!erEier()) return;
+        Activity a = getActivity();
+        Context ctx = getContext();
+        DevicePolicyManager dpm = dpm();
+        ComponentName admin = KioskAdmin.navn(ctx);
+        try {
+            // Chrome må slippe gjennom: det er der systemene åpnes
+            List<String> pakker = new ArrayList<>();
+            pakker.add(ctx.getPackageName());
+            pakker.addAll(NokkelRegel.CHROME);
+            dpm.setLockTaskPackages(admin, pakker.toArray(new String[0]));
+
+            // Av/på-menyen, så nettbrettet kan startes på nytt. Ingen vei ut.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                dpm.setLockTaskFeatures(admin, DevicePolicyManager.LOCK_TASK_FEATURE_GLOBAL_ACTIONS);
+            }
+
+            IntentFilter hjem = new IntentFilter(Intent.ACTION_MAIN);
+            hjem.addCategory(Intent.CATEGORY_HOME);
+            hjem.addCategory(Intent.CATEGORY_DEFAULT);
+            dpm.addPersistentPreferredActivity(admin, hjem, new ComponentName(ctx, MainActivity.class));
+
+            dpm.setKeyguardDisabled(admin, true);
+
+            /* Appen skal kjøre som hjem-skjerm, ikke som en vanlig app ved
+               siden av. Ellers lager Android en kopi i en egen hjem-oppgave
+               første gang Hjem trykkes eller låsen slippes – og appen laster
+               på nytt midt i det admin holder på med. Én gang per oppstart,
+               så det aldri kan gå i ring. */
+            if (a != null && !erHjem(a) && !flyttet) {
+                flyttet = true;
+                a.startActivity(hjemIntent());
+                a.finishAndRemoveTask();
+                return;
+            }
+
+            if (a != null && !iLaas()) a.startLockTask();
+        } catch (Exception e) {
+            Log.w(TAG, "las", e);
+        }
+        varsle();
+    }
+
+    /**
+     * Slipper låsen. Bare stopLockTask: å ta appen ut av lista over tillatte
+     * pakker mens den er låst, får Android til å AVSLUTTE oppgaven, og da
+     * laster appen på nytt. stopLockTask slipper bare oppgaven den kalles fra,
+     * men las() sørger for at det bare finnes én – hjem-oppgaven.
+     */
+    private void slipp() {
+        try {
+            Activity a = getActivity();
+            if (a != null && iLaas()) a.stopLockTask();
+        } catch (Exception e) {
+            Log.w(TAG, "slipp: stopLockTask", e);
+        }
+    }
+
+    /**
+     * Låser igjen når tida er ute. To veier, fordi ingen av dem alene er nok:
+     *  - tidtakeren her går på sekundet, men bare så lenge prosessen lever
+     *    (som hjem-skjerm blir den ikke frosset i bakgrunnen).
+     *  - alarmen i systemet (KioskVakt) overlever at prosessen blir drept, men
+     *    Android kan skyve den inntil ti minutter.
+     * Begge henter appen fram som hjem-skjerm; handleOnResume låser.
+     */
+    private void planleggLas(long varighet) {
+        hand.removeCallbacks(hentFram);
+        hand.postDelayed(hentFram, varighet);
+        KioskVakt.planlegg(getContext(), System.currentTimeMillis() + varighet);
+    }
+
+    private void avlysLas() {
+        hand.removeCallbacks(hentFram);
+        KioskVakt.avlys(getContext());
+    }
+
+    private final Runnable hentFram = () -> {
+        Activity a = getActivity();
+        if (a != null && a.hasWindowFocus()) {
+            // Står allerede framme: ingen grunn til å gå via Hjem
+            las();
+            return;
+        }
+        try {
+            getContext().startActivity(hjemIntent());
+        } catch (Exception e) {
+            Log.w(TAG, "hentFram", e); // da tar alarmen det
+        }
+    };
+
+    /** Ble denne skjermen startet som hjem-skjerm? */
+    private static boolean erHjem(Activity a) {
+        Intent i = a.getIntent();
+        return i != null && i.hasCategory(Intent.CATEGORY_HOME);
+    }
+
+    private static Intent hjemIntent() {
+        Intent h = new Intent(Intent.ACTION_MAIN);
+        h.addCategory(Intent.CATEGORY_HOME);
+        h.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        return h;
+    }
+
+    /** Flyttet til hjem-oppgaven i denne prosessen. Se las(). */
+    private static boolean flyttet = false;
+
+    // ---------- PIN ----------
+
+    /** null = riktig PIN. Ellers meldingen til admin. */
+    private String sjekkPin(String pin) {
+        SharedPreferences p = lager();
+        long naa = System.currentTimeMillis();
+        long sperret = p.getLong("sperretTil", 0L);
+        if (sperret > naa) {
+            long sek = (sperret - naa + 999) / 1000;
+            return "For mange feil. Prøv igjen om " + sek + " sekunder.";
+        }
+        if (!harPin()) return "Ingen PIN er valgt ennå.";
+
+        String riktig = p.getString("pin", null);
+        String salt = p.getString("salt", "");
+        if (pin != null && KioskRegel.lik(KioskRegel.hash(pin, salt), riktig)) {
+            p.edit().putInt("feil", 0).putLong("sperretTil", 0L).apply();
+            return null;
+        }
+        int feil = p.getInt("feil", 0) + 1;
+        p.edit().putInt("feil", feil).putLong("sperretTil", KioskRegel.sperretTil(feil, naa)).apply();
+        return "Feil PIN.";
+    }
+
+    private boolean harPin() {
+        return lager().getString("pin", null) != null;
+    }
+
+    private static String nyttSalt() {
+        byte[] b = new byte[16];
+        new SecureRandom().nextBytes(b);
+        StringBuilder sb = new StringBuilder();
+        for (byte x : b) sb.append(String.format("%02x", x));
+        return sb.toString();
+    }
+
+    // ---------- Hjelpere ----------
+
+    private JSObject status() {
+        JSObject o = new JSObject();
+        o.put("enhetseier", erEier());
+        o.put("laast", iLaas());
+        o.put("harPin", harPin());
+        o.put("opplastTil", erOpplast() ? opplastTil : 0L);
+        o.put("sperretTil", lager().getLong("sperretTil", 0L));
+        return o;
+    }
+
+    private void varsle() {
+        notifyListeners("endret", status());
+    }
+
+    /** Svarer når låsen faktisk har skiftet – startLockTask tar et øyeblikk. */
+    private void svarEtterpaa(PluginCall call) {
+        hand.postDelayed(() -> {
+            varsle();
+            call.resolve(status());
+        }, 400);
+    }
+
+    private boolean erEier() {
+        try {
+            return dpm().isDeviceOwnerApp(getContext().getPackageName());
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private static boolean erOpplast() {
+        return opplastTil > System.currentTimeMillis();
+    }
+
+    private boolean iLaas() {
+        ActivityManager am = (ActivityManager) getContext().getSystemService(Context.ACTIVITY_SERVICE);
+        return am != null && am.getLockTaskModeState() != ActivityManager.LOCK_TASK_MODE_NONE;
+    }
+
+    private DevicePolicyManager dpm() {
+        return (DevicePolicyManager) getContext().getSystemService(Context.DEVICE_POLICY_SERVICE);
+    }
+
+    private SharedPreferences lager() {
+        return getContext().getSharedPreferences(LAGER, Context.MODE_PRIVATE);
+    }
+
+    private void paaUi(Runnable r) {
+        Activity a = getActivity();
+        if (a != null) a.runOnUiThread(r);
+        else hand.post(r);
+    }
+}

@@ -138,10 +138,14 @@ npx cap sync
 **Android** (krever JDK 17+ – Android Studio har en innebygd i `jbr`):
 
 ```bash
-cd android && ./gradlew assembleRelease
+cd android && ./gradlew assembleVanligRelease
 ```
 
-APK-en havner i `android/app/build/outputs/apk/release/`.
+APK-en havner i `android/app/build/outputs/apk/vanlig/release/`.
+
+Samme kode gir også **Hauge Maskin Nettbrett** (`assembleNettbrettRelease`,
+havner i `…/apk/nettbrett/release/`) – en egen app for nettbrett som står låst
+som kiosk for de ansatte. Se [docs/nettbrett.md](docs/nettbrett.md).
 
 Signeringsnøkkelen ligger i `signering/` og er **ikke** i repoet. Den må tas
 vare på – uten den kan ingen lage oppdateringer som telefonene godtar som samme

@@ -31,6 +31,9 @@ public class MainActivity extends BridgeActivity {
         // med seg plugins som ligger i dette prosjektet. Derfor manuelt her.
         registerPlugin(TwaPlugin.class);
         registerPlugin(NokkelPlugin.class);
+        // Det som bare finnes i én av appene – se Utgave i src/vanlig og
+        // src/nettbrett. Vanlig-appen har ingen.
+        registerPlugins(Utgave.plugins());
         super.onCreate(savedInstanceState);
     }
 }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Enhetseier trenger ingen av de gamle policyene; låsen går gjennom
+     DevicePolicyManager som enhetseier. -->
+<device-admin>
+    <uses-policies />
+</device-admin>

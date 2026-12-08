@@ -6,7 +6,8 @@
   "scripts": {
     "sync": "cap sync",
     "android": "cap open android",
-    "apk": "cd android && gradlew.bat assembleRelease",
+    "apk": "cd android && gradlew.bat assembleVanligRelease",
+    "apk:nettbrett": "cd android && gradlew.bat assembleNettbrettRelease",
     "test": "node --test test/*.test.js"
   },
   "dependencies": {

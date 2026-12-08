@@ -198,6 +198,7 @@
       <h2>Hauge Maskin</h2>
       <p class="ark-hjelp" id="omTekst"></p>
       <div class="om-rad"><span>Versjon</span><b id="omVersjon">–</b></div>
+      <div class="om-rad" id="omKiosk" hidden><span>Kiosk</span><b id="omKioskSvar">–</b></div>
       <button class="om-rad om-knapp" id="omSjekk">
         <span>Se etter oppdateringer</span><b id="omSjekkSvar">Sjekk →</b>
       </button>
@@ -294,11 +295,40 @@
     </div>
   </div>
 
+  <!-- Hauge Maskin Nettbrett: admin-PIN og admin-linja. Finnes bare i
+       nettbrett-utgaven av appen – ellers rører kiosk.js ingenting av dette.
+       Se docs/nettbrett.md. -->
+  <div id="kioskBar" class="kiosk-bar" hidden>
+    <span class="kiosk-bar-tekst">Låst opp – låses igjen <b id="kioskTil">–</b></span>
+    <button id="kioskLas" class="knapp">Lås nå</button>
+    <button id="kioskInnst" class="kiosk-bar-knapp">Innstillinger</button>
+    <button id="kioskByttPin" class="kiosk-bar-knapp">Bytt PIN</button>
+    <button id="kioskFjern" class="kiosk-bar-knapp">Fjern kiosk</button>
+  </div>
+
+  <div id="kioskPin" class="port kiosk-pin" hidden>
+    <div class="port-innhald">
+      <img class="port-logo" src="assets/logo-trim.png" alt="Hauge Maskin" />
+      <h1 id="kioskPinTittel" class="port-tittel">Admin</h1>
+      <p id="kioskPinTekst" class="port-tekst"></p>
+      <form id="kioskPinSkjema" class="port-skjema" autocomplete="off">
+        <input id="kioskPin1" type="password" inputmode="numeric" pattern="[0-9]*"
+               maxlength="8" placeholder="PIN" autocomplete="new-password" />
+        <input id="kioskPin2" type="password" inputmode="numeric" pattern="[0-9]*"
+               maxlength="8" placeholder="Samme PIN en gang til" autocomplete="new-password" hidden />
+        <p id="kioskPinFeil" class="port-feil" hidden></p>
+        <button id="kioskPinOk" type="submit" class="knapp knapp-stor">OK</button>
+      </form>
+      <button id="kioskPinAvbryt" class="tekstknapp midtstilt">Avbryt</button>
+    </div>
+  </div>
+
   <script src="nav.js"></script>
   <script src="nokkel.js"></script>
   <script src="lastar.js"></script>
   <script src="sidelista.js"></script>
   <script src="oppdatering.js"></script>
   <script src="app.js"></script>
+  <script src="kiosk.js"></script>
 </body>
 </html>

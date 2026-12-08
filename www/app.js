@@ -506,6 +506,24 @@ const erAndroid = () => /android/i.test(navigator.userAgent);
 // Den installerte Android-appen – den eneste som har en APK å oppdatere
 const erAndroidApp = () => erNativ() && window.Capacitor.getPlatform() === 'android';
 
+/* Hauge Maskin Nettbrett: samme kode, men en egen app med egen APK
+   (no.haugemaskin.nettbrett). Den kjennes på kiosk-pluginen, som bare finnes
+   der. Se kiosk.js og docs/nettbrett.md. */
+const erNettbrett = () => erNativ() &&
+  !!(window.Capacitor.isPluginAvailable && window.Capacitor.isPluginAvailable('Kiosk'));
+
+/* Nettbrettet leser bare sitt eget felt i versjon.json:
+     "nettbrett": { "versjon": "…", "apk": "…", "endringar": "…" }
+   Mangler det, er det ingenting å tilby – telefonappens APK skal aldri
+   installeres over kiosk-appen. Og aldri påbudt: et kiosk-nettbrett skal ikke
+   stå stengt foran en nedlasting ingen av de ansatte kan installere. */
+function forDenneAppen(info) {
+  if (!info || !erNettbrett()) return info;
+  const n = info.nettbrett;
+  if (!n || !n.versjon || !n.apk) return null;
+  return { versjon: String(n.versjon), apk: String(n.apk), endringar: n.endringar || '' };
+}
+
 // Står i oppdatering.js, der den er testet
 const { nyareEnn } = window.HM_OPPDATERING;
 
@@ -523,7 +541,7 @@ async function hentVersjonsinfo() {
     const res = await fetch(`${VERSJON_URL}?t=${Date.now()}`, { cache: 'no-store' });
     if (!res.ok) return null;
     const info = await res.json();
-    return info && info.versjon ? info : null;
+    return info && info.versjon ? forDenneAppen(info) : null;
   } catch { return null; }
 }
 
@@ -589,8 +607,9 @@ async function sjekkVersjon() {
   // Bare den installerte Android-appen har noe å oppdatere
   if (!erAndroidApp()) return;
   const info = await hentVersjonsinfo();
-  const svar = window.HM_OPPDATERING.vurder({ installert: VERSJON, info, huska: lesMinimum() });
-  huskMinimum(svar.minimum);
+  const huska = erNettbrett() ? null : lesMinimum();
+  const svar = window.HM_OPPDATERING.vurder({ installert: VERSJON, info, huska });
+  if (!erNettbrett()) huskMinimum(svar.minimum);
 
   if (svar.tilstand === 'maa') {
     visPaabudt(info && info.apk);
@@ -1091,7 +1110,7 @@ $('omLoggUt').addEventListener('click', loggUtOgTilbake);
      at denne versjonen er for gammel, dekker skjermen med én gang, før nettet
      har rukket å svare. Appen starter som vanlig under den, så den er klar i
      det øyeblikket minimum eventuelt blir senket. */
-  if (erAndroidApp()) {
+  if (erAndroidApp() && !erNettbrett()) {
     const fraSist = window.HM_OPPDATERING.vurder({ installert: VERSJON, info: null, huska: lesMinimum() });
     if (fraSist.tilstand === 'maa') visPaabudt();
   }

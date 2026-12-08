@@ -4,7 +4,7 @@
    lagrede kopien uten å spørre nettet, så et uendret navn betyr at alle som
    har appen på hjem-skjermen fortsetter med den gamle utgaven på ubestemt
    tid – også etter at en ny er lagt ut. */
-const CACHE = 'hauge-maskin-v26';
+const CACHE = 'hauge-maskin-v27';
 const SKALET = [
   './',
   './index.html',
@@ -15,6 +15,7 @@ const SKALET = [
   './sidelista.js',
   './oppdatering.js',
   './app.js',
+  './kiosk.js',
   './manifest.webmanifest',
   './assets/logo-trim.png',
   './assets/icon.png',
