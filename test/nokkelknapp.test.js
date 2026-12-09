@@ -113,6 +113,18 @@ test('knappen kommer når det finnes et synlig passordfelt', () => {
   assert.equal(synleg(w), true);
 });
 
+test('nettbrett-appen blir hørt på, som telefonappen', () => {
+  const w = side();
+  kobleTil(w, { opphav: 'android-app://rorlager.vercel.app/no.haugemaskin.nettbrett' });
+  assert.equal(synleg(w), true);
+});
+
+test('en app som bare likner nettbrett-appen blir ikke hørt på', () => {
+  const w = side();
+  kobleTil(w, { opphav: 'android-app://rorlager.vercel.app/no.haugemaskin.nettbrettx' });
+  assert.equal(knapp(w), null);
+});
+
 test('ingen knapp når passordfeltet er usynlig', () => {
   const w = side(SKJEMA.replace('id="passord"', 'id="passord" data-skjult'));
   kobleTil(w);

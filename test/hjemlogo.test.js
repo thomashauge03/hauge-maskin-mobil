@@ -121,7 +121,32 @@ test('appens kanal slår den på, et fremmed opphav gjør det ikke', () => {
   melding('android-app://rorlager.vercel.app/no.haugemaskin.mobil');
   trykk(window, 'logo');
   assert.equal(navigert.length, 1);
-  assert.equal(window.sessionStorage.getItem('hm-fra-appen'), '1');
+  assert.equal(window.sessionStorage.getItem('hm-fra-appen'), 'no.haugemaskin.mobil');
+});
+
+test('åpnet fra nettbrett-appen: logoen sender deg dit, og pakken huskes', () => {
+  const { window, navigert, sidaSaa } = side({ referrer: 'android-app://no.haugemaskin.nettbrett/' });
+  trykk(window, 'logo');
+  assert.deepEqual(sidaSaa, []);
+  assert.equal(navigert.length, 1);
+  assert.equal(window.sessionStorage.getItem('hm-fra-appen'), 'no.haugemaskin.nettbrett');
+});
+
+test('nettbrett-appens kanal slår den på', () => {
+  const { window, navigert } = side();
+  const e = new window.Event('message');
+  Object.defineProperty(e, 'origin', { value: 'android-app://rorlager.vercel.app/no.haugemaskin.nettbrett' });
+  window.dispatchEvent(e);
+  trykk(window, 'logo');
+  assert.equal(navigert.length, 1);
+  assert.equal(window.sessionStorage.getItem('hm-fra-appen'), 'no.haugemaskin.nettbrett');
+});
+
+test('en annen app med lignende navn slår den ikke på', () => {
+  const { window, navigert, sidaSaa } = side({ referrer: 'android-app://no.haugemaskin.lagersystem/' });
+  trykk(window, 'logo');
+  assert.deepEqual(sidaSaa, ['logo']);
+  assert.equal(navigert.length, 0);
 });
 
 test('en logo systemet har merket med data-hm-hjem, virker uansett navn', () => {

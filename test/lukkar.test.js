@@ -71,6 +71,19 @@ test('åpnet fra appen: platene styres bare fra <html>, og <body> står urørt',
   assert.equal(vises(w), false);
 });
 
+test('åpnet fra nettbrett-appen spiller platene også', async () => {
+  const w = side({ referrer: 'android-app://no.haugemaskin.nettbrett/' });
+  assert.equal(tilstand(w), 'lukket');
+  await ventTil(() => tilstand(w) === 'ferdig');
+  urort(w);
+});
+
+test('en annen app spiller ikke platene', async () => {
+  const w = side({ referrer: 'android-app://no.haugemaskin.lagersystem/' });
+  await ventTil(() => w.document.readyState === 'complete');
+  assert.equal(tilstand(w), null);
+});
+
 test('platene spiller bare én gang per økt', async () => {
   const w = side({ referrer: APPEN, alleredeSpilt: true });
   await ventTil(() => w.document.readyState === 'complete');
