@@ -11,6 +11,12 @@ en omstart starter det rett i appen, låst.
 - **Samme kode:** lista, innloggingen og gruppene er de samme som i
   telefonappen. Kiosk-delen ligger i `android/app/src/nettbrett/` og
   `www/kiosk.js`.
+- **Last ned:** fra hjemmesida (haugemaskin.no/app, samme kode som
+  telefonappen), eller rett fra
+  [utgivelsen på GitHub](https://github.com/thomashauge03/hauge-maskin-mobil/releases/tag/nettbrett-v1.19.2).
+- **Slipp:** egen utgivelse med taggen `nettbrett-v<versjon>`, **aldri merket
+  som «latest»**. «latest» er telefonappens, og nedlastingslenka i
+  `versjon.json` peker dit. Oppdater så `nettbrett`-feltet i `versjon.json`.
 - **Bygg:** `npm run apk:nettbrett` gir
   `android/app/build/outputs/apk/nettbrett/release/app-nettbrett-release.apk`.
   Sjekk signaturen som for telefonappen.

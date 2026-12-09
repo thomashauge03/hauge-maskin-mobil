@@ -3,5 +3,11 @@
   "versjon": "1.19.2",
   "minimum": "1.17.0",
   "apk": "https://github.com/thomashauge03/hauge-maskin-mobil/releases/latest/download/Hauge-Maskin-1.19.2.apk",
-  "endringar": "Ny rød knapp øverst til høyre: Få hjelp. Ring Thomas rett fra appen, og få hjelp på skjermen."
+  "endringar": "Ny rød knapp øverst til høyre: Få hjelp. Ring Thomas rett fra appen, og få hjelp på skjermen.",
+  "nettbrett": {
+    "_om": "Hauge Maskin Nettbrett (kiosk-appen) leser bare dette feltet. Egen utgivelse med egen tagg (nettbrett-v…), aldri «latest» – den er telefonappens. Aldri påbudt. Se docs/nettbrett.md.",
+    "versjon": "1.19.2",
+    "apk": "https://github.com/thomashauge03/hauge-maskin-mobil/releases/download/nettbrett-v1.19.2/Hauge-Maskin-Nettbrett-1.19.2.apk",
+    "endringar": "Første versjon av nettbrett-appen."
+  }
 }
