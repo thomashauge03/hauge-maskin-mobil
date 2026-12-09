@@ -13,7 +13,7 @@ en omstart starter det rett i appen, låst.
   `www/kiosk.js`.
 - **Last ned:** fra hjemmesida (haugemaskin.no/app, samme kode som
   telefonappen), eller rett fra
-  [utgivelsen på GitHub](https://github.com/thomashauge03/hauge-maskin-mobil/releases/tag/nettbrett-v1.19.2).
+  [utgivelsen på GitHub](https://github.com/thomashauge03/hauge-maskin-mobil/releases/tag/nettbrett-v1.19.3).
 - **Slipp:** egen utgivelse med taggen `nettbrett-v<versjon>`, **aldri merket
   som «latest»**. «latest» er telefonappens, og nedlastingslenka i
   `versjon.json` peker dit. Oppdater så `nettbrett`-feltet i `versjon.json`.
