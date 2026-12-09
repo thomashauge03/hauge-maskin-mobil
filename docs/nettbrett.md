@@ -73,17 +73,22 @@ logge ut kiosk-brukeren ved et uhell.
   - **Lås nå**
   - **Innstillinger**, for wifi, lysstyrke, oppdateringer og så videre
   - **Bytt PIN**
-  - **Fjern kiosk** (se under)
+  - **Fjern lås** (se under). Heter «Fjern kiosk» i 1.19.2.
 - **Låser seg selv:** 15 minutter etter at du låste opp, også om du står inne i
   Innstillinger og har gått fra det. Etter en omstart er det alltid låst.
 - Fem feil PIN-er på rad gir ett minutts venting før neste forsøk.
 
 ## Ta nettbrettet ut av kiosk-modus
 
-Lås opp → **Fjern kiosk** → tast PIN-en. Da er appen ikke lenger enhetseier,
+Lås opp → **Fjern lås** → tast PIN-en. Da er appen ikke lenger enhetseier,
 låsen og skjermlåsfritaket er borte, og appen kan avinstalleres som en vanlig
 app. Ingen tilbakestilling trengs. Gå deretter inn og avinstaller appen, eller
 velg hvilken hjemskjerm nettbrettet skal bruke.
+
+Det går ikke an å slå låsen på igjen fra appen. Android lar bare appen bli
+enhetseier på et nettbrett uten konto, så da må nettbrettet tilbakestilles
+og settes opp på nytt som under [Sette opp et nettbrett](#sette-opp-et-nettbrett).
+Til det daglige brukes derfor **Lås nå**.
 
 ## Oppdateringer
 
@@ -134,4 +139,4 @@ PIN blir med.
 - Testet på emulatoren (Android 14): låst ved start, Hjem og Oversikt gjør
   ingenting, opplåsing uten omstart av appen, Innstillinger, «Lås nå»,
   selvlåsing fra Innstillinger, omstart rett i appen låst, Chrome bak låsen,
-  feil PIN avvist ved «Fjern kiosk», og riktig PIN fjerner enhetseieren.
+  feil PIN avvist ved «Fjern lås», og riktig PIN fjerner enhetseieren.

@@ -7,7 +7,7 @@
      ikke lukkes – uten PIN kommer ingen ut igjen.
    - Hold fingeren på HM-logoen i fem sekunder → tast PIN → låst opp.
    - Mens det er låst opp: en rød linje øverst med Lås nå, Innstillinger,
-     Bytt PIN og Fjern kiosk. Etter 15 minutter låses nettbrettet av seg selv.
+     Bytt PIN og Fjern lås. Etter 15 minutter låses nettbrettet av seg selv.
 
    I telefonappen og i nettleseren finnes ikke pluginen, og da gjør denne fila
    ingenting. Se docs/nettbrett.md. */
@@ -58,7 +58,7 @@
     velg: ['Velg admin-PIN', 'Nettbrettet er låst som kiosk. Velg en PIN på 4 til 8 sifre – den trengs for å låse det opp. Glemmer du den, må nettbrettet tilbakestilles.', 'Lagre PIN'],
     bytt: ['Ny admin-PIN', 'Velg en ny PIN på 4 til 8 sifre.', 'Lagre PIN'],
     lasOpp: ['Lås opp', 'Tast admin-PIN-en. Nettbrettet låser seg igjen av seg selv etter 15 minutter.', 'Lås opp'],
-    fjern: ['Fjern kiosk', 'Nettbrettet blir et vanlig nettbrett igjen, og appen kan avinstalleres. Tast admin-PIN-en for å bekrefte.', 'Fjern kiosk-oppsettet']
+    fjern: ['Fjern lås', 'Låsen blir borte for godt, og nettbrettet blir et vanlig nettbrett igjen. Appen kan da avinstalleres. Skal det låses igjen, må nettbrettet settes opp på nytt. Tast admin-PIN-en for å bekrefte.', 'Fjern låsen']
   };
 
   function apnePin(ny) {
