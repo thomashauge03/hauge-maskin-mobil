@@ -7,6 +7,12 @@ ikke kan tegne sitt eget innloggingsskjema oppå og stjele passordet.
 Trusted Web Activity er unntaket: beviser appen at den eier domenet, får den vise
 siden i fullskjerm. Beviset er filen `assetlinks.json` i denne mappen.
 
+Filen nevner begge appene: telefonappen `no.haugemaskin.mobil` og kiosk-appen
+for nettbrettene, `no.haugemaskin.nettbrett` (se [`docs/nettbrett.md`](../docs/nettbrett.md)).
+De er signert med samme nøkkel, så begge har de samme to fingeravtrykkene og de
+samme relasjonene. Kopier alltid hele filen. Mangler en pakke, får den appen
+adresselinje og ingen 🔑, mens den andre virker som før.
+
 ## Hva du må gjøre per nettsted
 
 Kopier [`assetlinks.json`](assetlinks.json) til prosjektet:
@@ -66,7 +72,8 @@ Sjekk at Google godtar relasjonen:
 curl -s "https://digitalassetlinks.googleapis.com/v1/assetlinks:check?source.web.site=https://DITT-DOMENE&relation=delegate_permission/common.use_as_origin&target.android_app.package_name=no.haugemaskin.mobil&target.android_app.certificate.sha256_fingerprint=94:D0:34:2F:9F:E4:31:9C:D6:A5:C0:4F:96:CE:9D:85:84:54:6F:DE:12:63:36:DC:20:83:9B:28:04:AC:27:70"
 ```
 
-Du skal se `"linked": true`.
+Du skal se `"linked": true`. Kjør den samme med
+`target.android_app.package_name=no.haugemaskin.nettbrett` for nettbrett-appen.
 
 Bryteren «Nøkkelknapp» i adminbordet slår knappen av for én side. Den står
 som `"nokkel": false` i `sider.json`; mangler feltet, er knappen på.
