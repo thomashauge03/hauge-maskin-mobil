@@ -42,7 +42,8 @@ function lagKiosk(tilstand) {
         tilstand.opplastTil = Date.now() + 15 * 60_000;
         return svar();
       },
-      las: async () => { kall.push(['las']); tilstand.laast = true; tilstand.opplastTil = 0; return svar(); },
+      las: async () => { kall.push(['las']); tilstand.laast = true; tilstand.opplastTil = 0; tilstand.holdApen = false; return svar(); },
+      holdApen: async () => { kall.push(['holdApen']); tilstand.laast = false; tilstand.opplastTil = 0; tilstand.holdApen = true; return svar(); },
       fjern: async ({ pin }) => { kall.push(['fjern', pin]); tilstand.enhetseier = false; return svar(); },
       apneInnstillinger: async () => { kall.push(['apneInnstillinger']); },
       addListener: (navn, f) => { lyttere.push([navn, f]); return { remove() {} }; }
@@ -192,6 +193,48 @@ test('hold på logoen i fem sekunder, tast PIN: låst opp, med admin-linja', asy
   $(w, 'kioskLas').click();
   await til(() => $(w, 'kioskBar').hidden, 'at linja forsvinner');
   assert.ok(w.document.body.classList.contains('kiosk-laast'));
+});
+
+test('Hold åpen: spør først, holder åpent uten klokkeslett, og Lås nå låser', async (t) => {
+  const k = lagKiosk({ enhetseier: true, laast: false, harPin: true, opplastTil: Date.now() + 15 * 60_000, sperretTil: 0 });
+  const w = lag({ versjon: { versjon: VERSJON }, kiosk: k }, t);
+  await til(() => !$(w, 'kioskBar').hidden, 'admin-linja');
+  assert.match($(w, 'kioskBarTekst').textContent, /^Låst opp – låses igjen kl\./);
+  assert.equal($(w, 'kioskHold').hidden, false);
+
+  // Sier admin nei, skjer ingenting
+  w.confirm = () => false;
+  $(w, 'kioskHold').click();
+  await vent(20);
+  assert.equal(k.kall.some(([n]) => n === 'holdApen'), false);
+
+  w.confirm = () => true;
+  $(w, 'kioskHold').click();
+  await til(() => $(w, 'kioskBar').classList.contains('kiosk-bar-hold'), 'hold-linja');
+  assert.match($(w, 'kioskBarTekst').textContent, /Holdes åpen/);
+  assert.equal($(w, 'kioskHold').hidden, true);
+  assert.equal($(w, 'omKioskSvar').textContent, 'Holdes åpen til du låser');
+  assert.equal(w.document.body.classList.contains('kiosk-laast'), false);
+
+  $(w, 'kioskLas').click();
+  await til(() => $(w, 'kioskBar').hidden, 'at linja forsvinner');
+  assert.ok(w.document.body.classList.contains('kiosk-laast'));
+  assert.equal($(w, 'kioskBar').classList.contains('kiosk-bar-hold'), false);
+});
+
+test('holdes åpen etter en omstart: linja står, og logoen ber ikke om PIN', async (t) => {
+  const k = lagKiosk({ enhetseier: true, laast: false, harPin: true, opplastTil: 0, holdApen: true, sperretTil: 0 });
+  const w = lag({ versjon: { versjon: VERSJON }, kiosk: k }, t);
+  await til(() => !$(w, 'kioskBar').hidden, 'admin-linja');
+  assert.equal(w.document.body.classList.contains('kiosk-laast'), false);
+  const logo = w.document.querySelector('.topp .logo');
+  const timere = [];
+  const ekteSett = w.setTimeout;
+  w.setTimeout = (f, ms) => { if (ms === 5000) { timere.push(f); return 1; } return ekteSett(f, ms); };
+  logo.dispatchEvent(new w.Event('pointerdown'));
+  timere[0]();
+  w.setTimeout = ekteSett;
+  assert.equal($(w, 'kioskPin').hidden, true);
 });
 
 test('låst: Logg ut og nedlastingen er skjult for de ansatte', async (t) => {

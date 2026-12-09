@@ -42,6 +42,11 @@ import java.util.List;
  * Admin låser opp med PIN-en. Etter 15 minutter låser nettbrettet seg igjen
  * (se KioskVakt)
  * av seg selv, og etter en omstart er det alltid låst.
+ *
+ * Unntaket er «Hold åpen»: da står nettbrettet åpent til admin trykker
+ * «Lås nå», også gjennom en omstart. Appen beholder enhetseier-rollen, så
+ * låsen kan slås på igjen uten PC. Det er det admin skal bruke i stedet for
+ * «Fjern lås», som gir fra seg rollen for godt.
  */
 @CapacitorPlugin(name = "Kiosk")
 public class KioskPlugin extends Plugin {
@@ -104,8 +109,26 @@ public class KioskPlugin extends Plugin {
         });
     }
 
+    /**
+     * Holder nettbrettet åpent til admin låser – ingen 15 minutter, og det
+     * overlever en omstart. Bare mens det allerede er låst opp med PIN-en.
+     */
+    @PluginMethod
+    public void holdApen(PluginCall call) {
+        if (!erEier()) { call.reject("Nettbrettet er ikke satt opp som kiosk."); return; }
+        if (!erOpplast()) { call.reject("Lås opp først."); return; }
+        lager().edit().putBoolean("holdApen", true).commit();
+        opplastTil = 0L;
+        avlysLas();
+        paaUi(() -> {
+            slipp();
+            svarEtterpaa(call);
+        });
+    }
+
     @PluginMethod
     public void las(PluginCall call) {
+        lager().edit().remove("holdApen").commit();
         opplastTil = 0L;
         avlysLas();
         paaUi(() -> {
@@ -318,7 +341,8 @@ public class KioskPlugin extends Plugin {
         o.put("enhetseier", erEier());
         o.put("laast", iLaas());
         o.put("harPin", harPin());
-        o.put("opplastTil", erOpplast() ? opplastTil : 0L);
+        o.put("holdApen", holdesApen());
+        o.put("opplastTil", opplastTil > System.currentTimeMillis() ? opplastTil : 0L);
         o.put("sperretTil", lager().getLong("sperretTil", 0L));
         return o;
     }
@@ -343,8 +367,13 @@ public class KioskPlugin extends Plugin {
         }
     }
 
-    private static boolean erOpplast() {
-        return opplastTil > System.currentTimeMillis();
+    /** Låst opp: de 15 minuttene går, eller admin har valgt «Hold åpen». */
+    private boolean erOpplast() {
+        return opplastTil > System.currentTimeMillis() || holdesApen();
+    }
+
+    private boolean holdesApen() {
+        return lager().getBoolean("holdApen", false);
     }
 
     private boolean iLaas() {

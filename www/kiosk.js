@@ -6,8 +6,10 @@
    - Første gang (ingen PIN valgt): en skjerm som ber om ny admin-PIN. Den kan
      ikke lukkes – uten PIN kommer ingen ut igjen.
    - Hold fingeren på HM-logoen i fem sekunder → tast PIN → låst opp.
-   - Mens det er låst opp: en rød linje øverst med Lås nå, Innstillinger,
-     Bytt PIN og Fjern lås. Etter 15 minutter låses nettbrettet av seg selv.
+   - Mens det er låst opp: en rød linje nederst med Lås nå, Hold åpen,
+     Innstillinger, Bytt PIN og Fjern lås. Etter 15 minutter låses
+     nettbrettet av seg selv – med mindre admin har valgt Hold åpen, som
+     varer til Lås nå (også gjennom en omstart).
 
    I telefonappen og i nettleseren finnes ikke pluginen, og da gjør denne fila
    ingenting. Se docs/nettbrett.md. */
@@ -34,18 +36,29 @@
     return new Date(ms).toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' });
   }
 
+  // Åpen: de 15 minuttene går, eller admin har valgt «Hold åpen»
+  const erApen = (s) => !!(s && s.enhetseier && (s.holdApen || s.opplastTil > Date.now()));
+
   function vis(s) {
     sist = s;
-    const opplast = s.enhetseier && s.opplastTil > Date.now();
+    const opplast = erApen(s);
     // Låst: ingen Logg ut og ingen nedlastinger for de ansatte. Se styles.css.
     document.body.classList.toggle('kiosk-laast', s.enhetseier && !opplast);
 
     $('kioskBar').hidden = !opplast;
-    if (opplast) $('kioskTil').textContent = `kl. ${klokke(s.opplastTil)}`;
+    $('kioskBar').classList.toggle('kiosk-bar-hold', !!s.holdApen);
+    if (opplast) {
+      $('kioskBarTekst').textContent = s.holdApen
+        ? 'Holdes åpen – låses først når du trykker Lås nå'
+        : `Låst opp – låses igjen kl. ${klokke(s.opplastTil)}`;
+    }
+    // «Hold åpen» trengs ikke når det alt holdes åpent
+    $('kioskHold').hidden = !!s.holdApen;
 
     $('omKiosk').hidden = false;
     $('omKioskSvar').textContent = !s.enhetseier
       ? 'Ikke satt opp'
+      : s.holdApen ? 'Holdes åpen til du låser'
       : opplast ? `Låst opp til ${klokke(s.opplastTil)}` : 'Låst';
 
     // Første gang: PIN-en må velges før noe annet
@@ -144,7 +157,7 @@
       tid = setTimeout(() => {
         tid = null;
         if (!sist || !sist.enhetseier || !sist.harPin) return;
-        if (sist.opplastTil > Date.now()) return; // allerede åpen
+        if (erApen(sist)) return; // allerede åpen
         apnePin('lasOpp');
       }, HOLD_MS);
     });
@@ -164,6 +177,10 @@
   });
   $('kioskInnst').addEventListener('click', async () => {
     try { await Kiosk.apneInnstillinger(); } catch (err) { alert(melding(err)); }
+  });
+  $('kioskHold').addEventListener('click', async () => {
+    if (!confirm('Holde nettbrettet åpent til du trykker «Lås nå»? Det låser seg ikke av seg selv, heller ikke etter en omstart.')) return;
+    try { vis(await Kiosk.holdApen()); } catch (err) { alert(melding(err)); }
   });
   $('kioskByttPin').addEventListener('click', () => apnePin('bytt'));
   $('kioskFjern').addEventListener('click', () => apnePin('fjern'));

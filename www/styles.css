@@ -624,3 +624,7 @@ body.kiosk-laast #omSjekk { display: none !important; }
   padding: 10px 14px; border: 1px solid var(--strek); border-radius: 12px;
   background: var(--botn-2); font-size: 14px;
 }
+.kiosk-bar-knapp[hidden] { display: none; }
+/* «Hold åpen»: tydeligere, for nettbrettet låser seg ikke av seg selv */
+.kiosk-bar-hold { background: #4a000c; border-top-width: 4px; }
+.kiosk-bar-hold .kiosk-bar-tekst { font-weight: 700; }

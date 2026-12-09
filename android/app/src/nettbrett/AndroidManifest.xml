@@ -15,6 +15,24 @@
             </intent-filter>
         </activity>
 
+        <!-- Oppsett med QR-kode (se KioskOppsett). Bare Android-oppsettet
+             kommer inn: det krever BIND_DEVICE_ADMIN. -->
+        <activity
+            android:name=".KioskOppsett"
+            android:exported="true"
+            android:permission="android.permission.BIND_DEVICE_ADMIN"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:excludeFromRecents="true">
+            <intent-filter>
+                <action android:name="android.app.action.GET_PROVISIONING_MODE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.app.action.ADMIN_POLICY_COMPLIANCE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <!-- Låser igjen etter 15 minutter. Bare alarmen vår når den. -->
         <receiver
             android:name=".KioskVakt"

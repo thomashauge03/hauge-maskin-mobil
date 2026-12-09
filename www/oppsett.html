@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Sett opp et nettbrett – Hauge Maskin</title>
+  <!-- QR-koden som setter opp et kiosk-nettbrett uten PC. Se docs/nettbrett.md.
+       Koden lages her i nettleseren. Wifi-passordet sendes aldri noe sted:
+       siden henter bare versjon.json fra samme sted som den selv ligger. -->
+  <style>
+    :root { --raud: #e2001a; --tekst: #16161c; --grå: #5c5c66; --strek: #d9d9de; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--tekst); background: #f6f6f8; }
+    main { max-width: 860px; margin: 0 auto; padding: 32px 20px 48px; }
+    h1 { margin: 0 0 4px; font-size: 28px; }
+    h1 b { color: var(--raud); }
+    .ingress { margin: 0 0 24px; color: var(--grå); }
+    .rad { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 360px); gap: 28px; align-items: start; }
+    @media (max-width: 760px) { .rad { grid-template-columns: 1fr; } }
+    .kort { background: #fff; border: 1px solid var(--strek); border-radius: 16px; padding: 20px 22px; }
+    ol { margin: 0; padding-left: 22px; }
+    ol li { margin: 0 0 10px; }
+    h2 { font-size: 17px; margin: 22px 0 8px; }
+    label { display: block; font-size: 14px; font-weight: 600; margin: 10px 0 4px; }
+    input, select { width: 100%; padding: 10px 12px; font: inherit; border: 1px solid var(--strek); border-radius: 10px; background: #fff; }
+    .liten { font-size: 13px; color: var(--grå); margin: 8px 0 0; }
+    #qr { display: grid; place-items: center; background: #fff; border-radius: 12px; min-height: 320px; }
+    #qr svg { width: 100%; height: auto; display: block; }
+    #status { margin: 12px 0 0; font-size: 14px; }
+    .feil { color: #a00012; font-weight: 600; }
+    button { margin-top: 14px; width: 100%; padding: 12px; font: inherit; font-weight: 700; border: 0; border-radius: 12px; background: var(--raud); color: #fff; cursor: pointer; }
+    @media print {
+      body { background: #fff; }
+      .ikke-utskrift { display: none !important; }
+      .rad { grid-template-columns: 1fr 300px; }
+      .kort { border: 0; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Sett opp et nettbrett <b>– Hauge Maskin</b></h1>
+  <p class="ingress">For kiosk-appen Hauge Maskin Nettbrett. Ingen PC, kabel eller utvikleralternativer.</p>
+
+  <div class="rad">
+    <div class="kort">
+      <ol>
+        <li><b>Start med et nytt eller tilbakestilt nettbrett.</b> Det skal stå på velkomstskjermen («Hei» / «Velkommen»). Et nettbrett som alt er i bruk, må tilbakestilles til fabrikkinnstillinger først.</li>
+        <li><b>Trykk seks ganger raskt</b> på et tomt sted på velkomstskjermen. Da åpner det seg en QR-leser. Kommer den ikke, koble til wifi først og prøv igjen.</li>
+        <li><b>Skann koden</b> til høyre. Nettbrettet henter appen og gjør den til eier av nettbrettet. Godta det som kommer, og hopp over Google-kontoen.</li>
+        <li><b>Når nettbrettet er ferdig</b>, starter appen og ber om en <b>admin-PIN</b> (4 til 8 sifre). Skriv den ned et trygt sted.</li>
+        <li><b>Logg inn</b> med kiosk-brukeren, og trykk på et av systemene én gang, så Chromes velkomstskjerm er unnagjort.</li>
+      </ol>
+
+      <div class="ikke-utskrift">
+        <h2>Wifi (valgfritt)</h2>
+        <p class="liten" style="margin-top:0">Fyller du inn wifi, kobler nettbrettet seg til av seg selv. Passordet blir bare i denne nettleseren og i QR-koden – det lagres og sendes ikke noe sted. Lar du feltene stå tomme, spør nettbrettet om wifi underveis.</p>
+        <label for="ssid">Nettverk (SSID)</label>
+        <input id="ssid" autocomplete="off" spellcheck="false" />
+        <label for="passord">Passord</label>
+        <input id="passord" type="password" autocomplete="new-password" />
+        <label for="type">Sikkerhet</label>
+        <select id="type">
+          <option value="WPA">WPA/WPA2/WPA3</option>
+          <option value="NONE">Åpent nettverk</option>
+          <option value="WEP">WEP</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="kort">
+      <div id="qr" aria-label="QR-kode for oppsett av nettbrettet" role="img"></div>
+      <p id="status">Henter nyeste versjon …</p>
+      <p class="liten" id="wifiMerk" hidden>Koden har wifi-passordet i seg. Ikke la en utskrift ligge framme.</p>
+      <button id="skrivUt" class="ikke-utskrift" type="button">Skriv ut</button>
+    </div>
+  </div>
+</main>
+
+<script src="vendor/qrcode.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  // Appens signatur: SHA-256 av sertifikatet (94:D0:34:…:27:70), base64url.
+  // Nettbrettet godtar bare en APK signert med akkurat denne nøkkelen.
+  var SIGNATUR = 'lNA0L5_kMZzWpcBPls6dhYRUb94SYzbcIIObKASsJ3A';
+  var ADMIN = 'no.haugemaskin.nettbrett/no.haugemaskin.mobil.KioskAdmin';
+  // Første versjon som svarer på spørsmålene fra QR-oppsettet (KioskOppsett)
+  var MINST = '1.19.4';
+  var E = 'android.app.extra.PROVISIONING_';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var apk = null;
+
+  function nyere(a, b) {
+    var x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+    for (var i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); }
+    return false;
+  }
+
+  function innhold() {
+    var o = {};
+    o[E + 'DEVICE_ADMIN_COMPONENT_NAME'] = ADMIN;
+    o[E + 'DEVICE_ADMIN_PACKAGE_DOWNLOAD_LOCATION'] = apk;
+    o[E + 'DEVICE_ADMIN_SIGNATURE_CHECKSUM'] = SIGNATUR;
+    // Chrome og Innstillinger skal være med: systemene åpnes i Chrome
+    o[E + 'LEAVE_ALL_SYSTEM_APPS_ENABLED'] = true;
+    o[E + 'SKIP_EDUCATION_SCREENS'] = true;
+    o[E + 'LOCALE'] = 'nb_NO';
+    o[E + 'TIME_ZONE'] = 'Europe/Oslo';
+    var ssid = $('ssid').value.trim();
+    if (ssid) {
+      o[E + 'WIFI_SSID'] = ssid;
+      o[E + 'WIFI_SECURITY_TYPE'] = $('type').value;
+      if ($('type').value !== 'NONE' && $('passord').value) o[E + 'WIFI_PASSWORD'] = $('passord').value;
+    }
+    $('wifiMerk').hidden = !o[E + 'WIFI_PASSWORD'];
+    return JSON.stringify(o);
+  }
+
+  function tegn() {
+    if (!apk) return;
+    // L: lavest feilretting gir størst ruter. Koden vises på en skjerm eller et
+    // rent ark, ikke på et skittent klistremerke.
+    QRCode.toString(innhold(), { type: 'svg', errorCorrectionLevel: 'L', margin: 2 }, function (feil, svg) {
+      if (feil) { $('status').textContent = 'Fikk ikke laget koden: ' + feil.message; $('status').className = 'feil'; return; }
+      $('qr').innerHTML = svg;
+    });
+  }
+
+  ['ssid', 'passord', 'type'].forEach(function (id) { $(id).addEventListener('input', tegn); });
+  $('skrivUt').addEventListener('click', function () { window.print(); });
+
+  fetch('versjon.json?v=' + Date.now(), { cache: 'no-store' })
+    .then(function (r) { if (!r.ok) throw new Error('versjon.json svarte ' + r.status); return r.json(); })
+    .then(function (j) {
+      var n = j && j.nettbrett;
+      if (!n || !n.apk) throw new Error('fant ingen nettbrett-versjon i versjon.json');
+      if (nyere(MINST, n.versjon)) {
+        $('status').textContent = 'Nyeste nettbrett-versjon er ' + n.versjon + '. QR-oppsett krever ' + MINST + ' eller nyere – bruk oppsettet med PC i mellomtiden.';
+        $('status').className = 'feil';
+        return;
+      }
+      apk = n.apk;
+      $('status').textContent = 'Henter Hauge Maskin Nettbrett ' + n.versjon + '.';
+      tegn();
+    })
+    .catch(function (e) {
+      $('status').textContent = 'Fikk ikke hentet nyeste versjon (' + e.message + '). Last siden på nytt.';
+      $('status').className = 'feil';
+    });
+})();
+</script>
+</body>
+</html>
