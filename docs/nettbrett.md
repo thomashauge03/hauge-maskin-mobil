@@ -108,10 +108,6 @@ PIN blir med.
 
 ## Det som ikke er på plass ennå
 
-- **Fullskjerm og 🔑 i systemene.** `assetlinks.json` på nettstedene nevner bare
-  `no.haugemaskin.mobil`. Til nettbrett-pakken er lagt til der, åpner systemene
-  seg med adresselinje øverst, og nøkkelknappen kommer ikke. Kiosk-brukeren
-  logger da inn i hvert system selv, én gang.
 - **HM-logoen inne i systemene** sender til telefonappen. På nettbrettet
   kommer du tilbake til lista med Tilbake-knappen.
 - **Chrome er åpen bak låsen.** Systemene åpnes i Chrome, så Chrome må slippe
