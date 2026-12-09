@@ -107,9 +107,14 @@ appen. På PC og i en vanlig nettleser gjør logoen det den alltid har gjort.
 - Snutten kjenner igjen et bilde eller en svg oppe til venstre der alt, src,
   klasse eller lenka rundt sier *logo*, *hauge* eller *hm*. Finner den ikke
   logoen i et system, sett `data-hm-hjem` på den.
-- Logoen sender `intent://hjem#Intent;scheme=no.haugemaskin.mobil;package=no.haugemaskin.mobil;…`.
-  Appen svarer fra 1.18.0. Med en eldre app sender Chrome deg dit logoen
-  pekte før.
+- Logoen sender `intent://hjem#Intent;scheme=no.haugemaskin.mobil;package=<appen>;…`,
+  der `<appen>` er den appen som åpnet sida: `no.haugemaskin.mobil` på
+  telefonen og `no.haugemaskin.nettbrett` på kiosk-nettbrettene. Begge appene
+  har samme skjema. Telefonappen svarer fra 1.18.0. Med en eldre app sender
+  Chrome deg dit logoen pekte før.
+- Lukkeren og nøkkelknappen kjenner også igjen begge appene. Snutten fra før
+  9. desember 2026 godtar bare telefonappen, og da får nettbrettet verken
+  plater eller 🔑.
 - I React-systemene er det komponenten `Hjemlogo`, rett etter
   `<Nokkelknapp />`. Brøyting har hele snutten som streng i `hm-snutt.ts`.
 - Varslingskontroll har ingen logo og QR-admin bare et QR-ikon, så der
