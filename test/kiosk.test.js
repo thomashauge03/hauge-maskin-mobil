@@ -46,6 +46,10 @@ function lagKiosk(tilstand) {
       holdApen: async () => { kall.push(['holdApen']); tilstand.laast = false; tilstand.opplastTil = 0; tilstand.holdApen = true; return svar(); },
       fjern: async ({ pin }) => { kall.push(['fjern', pin]); tilstand.enhetseier = false; return svar(); },
       apneInnstillinger: async () => { kall.push(['apneInnstillinger']); },
+      oppdater: async ({ url }) => {
+        kall.push(['oppdater', url]);
+        if (tilstand.oppdateringFeil) throw new Error(tilstand.oppdateringFeil);
+      },
       addListener: (navn, f) => { lyttere.push([navn, f]); return { remove() {} }; }
     }
   };
@@ -245,4 +249,42 @@ test('låst: Logg ut og nedlastingen er skjult for de ansatte', async (t) => {
   for (const valg of ['#omLoggUt', '.portUt', '#oppdatering', '#omSjekk']) {
     assert.ok(css.includes(`body.kiosk-laast ${valg}`), `${valg} skjules ikke`);
   }
+});
+
+test('kiosk-nettbrettet: Last ned installerer i appen, uten nettleser', async (t) => {
+  const k = lagKiosk({ enhetseier: true, laast: false, harPin: true, holdApen: true, opplastTil: 0, sperretTil: 0 });
+  const w = lag({ versjon: MED_NETTBRETT, kiosk: k }, t);
+  const aapnet = [];
+  w.open = (url) => { aapnet.push(url); };
+  await til(() => !$(w, 'oppdatering').hidden, 'oppdateringsbanneret');
+  await til(() => w.document.body.classList.contains('nettbrett') && !$(w, 'kioskBar').hidden, 'status fra pluginen');
+  $(w, 'oppdateringLast').click();
+  await til(() => k.kall.some((c) => c[0] === 'oppdater'), 'oppdater-kallet');
+  assert.deepEqual(k.kall.find((c) => c[0] === 'oppdater'), ['oppdater', MED_NETTBRETT.nettbrett.apk]);
+  await til(() => $(w, 'oppdateringLast').textContent === 'Installerer …', 'installerer-teksten');
+  assert.equal($(w, 'oppdateringLast').disabled, true);
+  assert.deepEqual(aapnet, []);
+});
+
+test('kiosk-nettbrettet: feil ved oppdatering vises, og knappen kan prøves igjen', async (t) => {
+  const k = lagKiosk({ enhetseier: true, laast: false, harPin: true, holdApen: true, opplastTil: 0, sperretTil: 0,
+    oppdateringFeil: 'Fikk ikke hentet den nye versjonen (svar 404).' });
+  const w = lag({ versjon: MED_NETTBRETT, kiosk: k }, t);
+  await til(() => !$(w, 'oppdatering').hidden && !$(w, 'kioskBar').hidden, 'banner og status');
+  $(w, 'oppdateringLast').click();
+  await til(() => $(w, 'oppdateringLast').textContent === 'Prøv igjen', 'Prøv igjen');
+  assert.equal($(w, 'oppdateringLast').disabled, false);
+  assert.equal($(w, 'oppdateringDetalj').textContent, 'Fikk ikke hentet den nye versjonen (svar 404).');
+});
+
+test('ikke enhetseier: Last ned går via nettleseren som før', async (t) => {
+  const k = lagKiosk({ enhetseier: false, laast: false, harPin: false, opplastTil: 0, sperretTil: 0 });
+  const w = lag({ versjon: MED_NETTBRETT, kiosk: k }, t);
+  const aapnet = [];
+  w.open = (url) => { aapnet.push(url); };
+  await til(() => !$(w, 'oppdatering').hidden && !$(w, 'omKiosk').hidden, 'banner og status');
+  $(w, 'oppdateringLast').click();
+  await til(() => aapnet.length === 1, 'nettleseren');
+  assert.equal(aapnet[0], MED_NETTBRETT.nettbrett.apk);
+  assert.equal(k.kall.some((c) => c[0] === 'oppdater'), false);
 });

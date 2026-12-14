@@ -45,4 +45,22 @@ public class KioskRegelTest {
         assertFalse(KioskRegel.lik("abc", "abd"));
         assertFalse(KioskRegel.lik(null, "abc"));
     }
+
+    @Test
+    public void bareVareUtgivelserKanInstalleres() {
+        assertTrue(KioskRegel.gyldigOppdatering(
+            "https://github.com/thomashauge03/hauge-maskin-mobil/releases/download/nettbrett-v1.19.6/Hauge-Maskin-Nettbrett-1.19.6.apk"));
+        // Telefonappen, andre repoer og andre verter: nei
+        assertFalse(KioskRegel.gyldigOppdatering(
+            "https://github.com/thomashauge03/hauge-maskin-mobil/releases/latest/download/Hauge-Maskin-1.19.2.apk"));
+        assertFalse(KioskRegel.gyldigOppdatering(
+            "https://github.com/noen-andre/hauge-maskin-mobil/releases/download/nettbrett-v1.19.6/x.apk"));
+        assertFalse(KioskRegel.gyldigOppdatering(
+            "https://github.com.ond.no/thomashauge03/hauge-maskin-mobil/releases/download/nettbrett-v1.19.6/x.apk"));
+        assertFalse(KioskRegel.gyldigOppdatering(
+            "http://github.com/thomashauge03/hauge-maskin-mobil/releases/download/nettbrett-v1.19.6/x.apk"));
+        assertFalse(KioskRegel.gyldigOppdatering(
+            "https://github.com/thomashauge03/hauge-maskin-mobil/releases/download/nettbrett-v1.19.6/../x.apk"));
+        assertFalse(KioskRegel.gyldigOppdatering(null));
+    }
 }

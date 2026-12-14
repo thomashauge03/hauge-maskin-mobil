@@ -138,6 +138,29 @@ public class KioskPlugin extends Plugin {
         });
     }
 
+    /**
+     * Henter og installerer en ny versjon (se KioskOppdatering). Svarer når
+     * installasjonen er satt i gang; går den bra, starter appen på nytt.
+     * Bare mens nettbrettet er låst opp – det er da admin ser knappen.
+     */
+    @PluginMethod
+    public void oppdater(PluginCall call) {
+        if (!erEier()) { call.reject("Nettbrettet er ikke satt opp som kiosk."); return; }
+        if (!erOpplast()) { call.reject("Lås opp først."); return; }
+        String url = call.getString("url");
+        Context ctx = getContext().getApplicationContext();
+        new Thread(() -> {
+            try {
+                KioskOppdatering.hentOgInstaller(ctx, url);
+                call.resolve();
+            } catch (Exception e) {
+                Log.w(TAG, "oppdater", e);
+                String m = e.getMessage();
+                call.reject(m != null && !m.isEmpty() ? m : "Fikk ikke oppdatert. Sjekk nettet og prøv igjen.");
+            }
+        }, "hm-oppdatering").start();
+    }
+
     /** Bare mens nettbrettet er låst opp. */
     @PluginMethod
     public void apneInnstillinger(PluginCall call) {
@@ -172,6 +195,9 @@ public class KioskPlugin extends Plugin {
                 dpm.setLockTaskPackages(admin, new String[0]);
                 giSkjermtidenTilbake(dpm, admin);
                 dpm.clearDeviceOwnerApp(ctx.getPackageName());
+                // Ellers står appen igjen som enhetsadministrator, og Android
+                // nekter å avinstallere den (DELETE_FAILED_DEVICE_POLICY_MANAGER)
+                dpm.removeActiveAdmin(admin);
                 lager().edit().clear().apply();
                 call.resolve(status());
             } catch (Exception e) {
@@ -184,10 +210,24 @@ public class KioskPlugin extends Plugin {
     // ---------- Livsløp ----------
 
     @Override
+    public void load() {
+        // Feil fra installasjonen kommer etter at oppdater() har svart
+        KioskOppdatering.lytter = (melding) -> {
+            JSObject o = new JSObject();
+            o.put("feil", melding);
+            notifyListeners("oppdatering", o);
+        };
+    }
+
+    @Override
     protected void handleOnResume() {
+        if (!erEier()) return;
+        // Skjermen står på også mens admin har låst opp, ikke bare når låst
+        Activity a = getActivity();
+        holdSkjermenPaa(a, dpm(), KioskAdmin.navn(getContext()));
         // Hver gang appen kommer fram – også etter en omstart, siden den er
         // hjem-skjerm – låses den, med mindre admin har låst opp.
-        if (erEier() && !erOpplast()) las();
+        if (!erOpplast()) las();
     }
 
     // ---------- Låsen ----------

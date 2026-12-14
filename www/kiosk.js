@@ -185,6 +185,31 @@
   $('kioskByttPin').addEventListener('click', () => apnePin('bytt'));
   $('kioskFjern').addEventListener('click', () => apnePin('fjern'));
 
+  /* ---------- Oppdatering ----------
+     «Last ned» i feltet om ny versjon. På et kiosk-nettbrett henter appen
+     den nye versjonen og installerer den selv (KioskOppdatering.java), uten
+     nettleser. app.js spør her først; svarer vi false, går den den vanlige
+     veien via nettleseren. */
+  function oppdateringFeilet(tekst) {
+    $('oppdateringLast').disabled = false;
+    $('oppdateringLast').textContent = 'Prøv igjen';
+    $('oppdateringDetalj').textContent = tekst;
+  }
+  window.HM_KIOSK_OPPDATER = async (info) => {
+    if (!sist || !sist.enhetseier || !info || !info.apk) return false;
+    $('oppdateringLast').disabled = true;
+    $('oppdateringLast').textContent = 'Laster ned …';
+    $('oppdateringDetalj').textContent = 'Henter og installerer. Appen starter på nytt av seg selv om litt.';
+    try {
+      await Kiosk.oppdater({ url: info.apk });
+      $('oppdateringLast').textContent = 'Installerer …';
+    } catch (err) {
+      oppdateringFeilet(melding(err));
+    }
+    return true;
+  };
+  Kiosk.addListener('oppdatering', (s) => { if (s && s.feil) oppdateringFeilet(s.feil); });
+
   /* ---------- I gang ---------- */
   Kiosk.addListener('endret', vis);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) oppdater(); });

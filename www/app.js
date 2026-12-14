@@ -4,7 +4,7 @@
 
 const SIDER_URL =
   'https://raw.githubusercontent.com/thomashauge03/hauge-maskin-app/main/sider.json';
-const VERSJON = '1.19.5';
+const VERSJON = '1.19.6';
 
 /* Den lagrede lista hører til én bruker, ikke til telefonen.
    Logger Ola ut og Kari inn på samme telefon, ville Kari sett Olas liste
@@ -550,7 +550,13 @@ async function hentVersjonsinfo() {
 function visOppdatering(info, tvinga = false) {
   $('oppdateringTittel').textContent = `Ny versjon ${info.versjon}`;
   $('oppdateringDetalj').textContent = info.endringar || 'Trykk for å hente den nye versjonen.';
-  $('oppdateringLast').onclick = () => opneNedlasting(info.apk);
+  $('oppdateringLast').disabled = false;
+  $('oppdateringLast').textContent = 'Last ned';
+  $('oppdateringLast').onclick = async () => {
+    // Kiosk-nettbrettet installerer selv (kiosk.js); alle andre via nettleseren
+    if (window.HM_KIOSK_OPPDATER && await window.HM_KIOSK_OPPDATER(info)) return;
+    opneNedlasting(info.apk);
+  };
   $('oppdateringLukk').onclick = () => {
     $('oppdatering').hidden = true;
     // Hopp over akkurat denne versjonen, men spør igjen ved neste

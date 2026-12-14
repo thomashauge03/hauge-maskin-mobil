@@ -54,6 +54,18 @@ final class KioskRegel {
         }
     }
 
+    /**
+     * Bare APK-er fra våre egne nettbrett-utgivelser på GitHub kan installeres
+     * med «Last ned». Appen er enhetseier og installerer uten å spørre noen,
+     * så en adresse fra et annet sted skal aldri slippe gjennom – heller ikke
+     * om versjon.json skulle peke dit.
+     */
+    static boolean gyldigOppdatering(String url) {
+        return url != null
+            && url.matches("https://github\\.com/thomashauge03/hauge-maskin-mobil/releases/download/"
+                + "nettbrett-v[0-9][0-9.]*/[A-Za-z0-9._-]+\\.apk");
+    }
+
     /** Sammenligner uten å lekke hvor tidlig de skilte seg. */
     static boolean lik(String a, String b) {
         if (a == null || b == null) return false;

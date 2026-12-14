@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Legges oppå src/main/AndroidManifest.xml, bare i nettbrett-utgaven. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- «Last ned» installerer den nye versjonen selv (se KioskOppdatering). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <application>
         <!-- Hjem-skjerm: på et kiosk-nettbrett gjør KioskPlugin appen til fast
              hjem-skjerm, så den kommer fram etter en omstart og når noen
@@ -36,6 +39,12 @@
         <!-- Låser igjen etter 15 minutter. Bare alarmen vår når den. -->
         <receiver
             android:name=".KioskVakt"
+            android:exported="false" />
+
+        <!-- Svaret fra installasjonen av en ny versjon. Bare vår egen
+             PendingIntent når den. -->
+        <receiver
+            android:name=".KioskOppdatering"
             android:exported="false" />
 
         <receiver

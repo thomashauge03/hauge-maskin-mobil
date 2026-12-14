@@ -6,7 +6,8 @@ bestillingsskjerm: ingen hjemskjerm, ingen varsler, ingen andre apper. Etter
 en omstart starter det rett i appen, låst.
 
 Fra 1.19.5 viser statuslinja klokke og batteri (varslene kan fortsatt ikke dras
-ned), og skjermen slukker aldri av seg selv – bare med av/på-knappen. Et trykk
+ned), og skjermen slukker aldri av seg selv – bare med av/på-knappen (fra
+1.19.6 også mens nettbrettet er låst opp). Et trykk
 på knappen igjen vekker det rett i appen. La nettbrettet stå i lader.
 
 - **Pakke:** `no.haugemaskin.nettbrett`, navn «Hauge Maskin Nettbrett». Den kan
@@ -156,9 +157,19 @@ Mangler feltet, får nettbrettet ingen melding om ny versjon. Det blir aldri
 påbudt: et låst nettbrett skal ikke stå stengt foran en nedlasting som ingen
 ansatte kan installere.
 
-Det røde feltet om ny versjon vises bare når nettbrettet er låst opp. Admin
-låser opp, trykker **Last ned** og installerer over den gamle. Enhetseier og
-PIN blir med.
+Det røde feltet om ny versjon vises bare når nettbrettet er låst opp og en
+bruker er logget inn. Admin låser opp og trykker **Last ned**.
+
+- **Fra 1.19.6:** appen henter den nye versjonen og installerer den selv, uten
+  nettleser og uten spørsmål. Etter et halvt minutt eller så starter den på
+  nytt, låst (eller åpen, hvis Hold åpen er på). Enhetseier og PIN blir med.
+  Den installerer bare APK-er fra våre egne `nettbrett-v…`-utgivelser på
+  GitHub, med samme pakke og nøkkel, og bare en nyere versjon
+  (`KioskOppdatering`, `KioskRegel.gyldigOppdatering`).
+- **1.19.5 og eldre** åpnet nedlastingen i nettleseren. På Galaxy-nettbrettet
+  skjedde det ingenting da, så overgangen fra 1.19.5 må gjøres én gang til med
+  kabel: USB-feilsøking på (Innstillinger → Utvikleralternativer), så
+  `adb install -r Hauge-Maskin-Nettbrett-<versjon>.apk`.
 
 ## Det som ikke er på plass ennå
 
