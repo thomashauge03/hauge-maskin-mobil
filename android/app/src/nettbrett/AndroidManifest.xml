@@ -4,6 +4,13 @@
     <!-- «Last ned» installerer den nye versjonen selv (se KioskOppdatering). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- Kamera-appen må kunne finnes for å slippe gjennom låsen (KioskPlugin.kameraPakker). -->
+    <queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+    </queries>
+
     <application>
         <!-- Hjem-skjerm: på et kiosk-nettbrett gjør KioskPlugin appen til fast
              hjem-skjerm, så den kommer fram etter en omstart og når noen

@@ -127,6 +127,24 @@ PC og uten tilbakestilling. Hjem-knappen fører fortsatt til appen.
 
 Bruk Hold åpen i stedet for Fjern lås, med mindre nettbrettet skal ut av drift.
 
+### eSIM og mobilnett
+
+Lås opp → **Hold åpen** → **Innstillinger** → Tilkoblinger → SIM-behandling →
+**Legg til eSIM**, og skann QR-koden fra operatøren. Mens du står i
+Innstillinger er låsen av, så kameraet og alle valgene virker. Gå tilbake til
+appen og trykk **Lås nå** når du er ferdig. Ikke prøvd på et ekte nettbrett
+ennå.
+
+### Kamera i systemene
+
+Systemene kan bruke kameraet mens nettbrettet er låst: «Ta bilde» i et skjema
+åpner kamera-appen, og QR-skanning rett på siden virker. Fra 1.19.7 har
+Chrome kameratilgang på forhånd, så Android spør aldri «Tillate Chrome å ta
+bilder?» – en ansatt kan altså ikke slå kameraet av ved et uhell. Kamera-appen
+står også på lista over apper som slipper gjennom låsen. Nettsiden spør selv én
+gang i Chrome («… vil bruke kameraet»); trykk **Tillat** første gang, så huskes
+det for den siden. De ansatte har ingen egen kamera-knapp.
+
 ## Ta nettbrettet ut av kiosk-modus
 
 Lås opp → **Fjern lås** → tast PIN-en. Da er appen ikke lenger enhetseier,

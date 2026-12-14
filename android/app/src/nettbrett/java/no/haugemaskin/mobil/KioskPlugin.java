@@ -9,9 +9,12 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.MediaStore;
 import android.provider.Settings;
 import android.util.Log;
 import android.view.WindowManager;
@@ -194,6 +197,7 @@ public class KioskPlugin extends Plugin {
                 dpm.setKeyguardDisabled(admin, false);
                 dpm.setLockTaskPackages(admin, new String[0]);
                 giSkjermtidenTilbake(dpm, admin);
+                tillatKamera(dpm, admin, DevicePolicyManager.PERMISSION_GRANT_STATE_DEFAULT);
                 dpm.clearDeviceOwnerApp(ctx.getPackageName());
                 // Ellers står appen igjen som enhetsadministrator, og Android
                 // nekter å avinstallere den (DELETE_FAILED_DEVICE_POLICY_MANAGER)
@@ -243,7 +247,11 @@ public class KioskPlugin extends Plugin {
             List<String> pakker = new ArrayList<>();
             pakker.add(ctx.getPackageName());
             pakker.addAll(NokkelRegel.CHROME);
+            // Kamera-appen, når et system ber om et bilde (skjema med «Ta bilde»)
+            pakker.addAll(kameraPakker(ctx));
             dpm.setLockTaskPackages(admin, pakker.toArray(new String[0]));
+
+            tillatKamera(dpm, admin, DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED);
 
             // Av/på-menyen, så nettbrettet kan startes på nytt. Ingen vei ut.
             // Statuslinja med klokke og batteri: uten den vises den tom. Varslene
@@ -318,6 +326,47 @@ public class KioskPlugin extends Plugin {
         } catch (Exception e) {
             Log.w(TAG, "skjermtid tilbake", e);
         }
+    }
+
+    /**
+     * Kameraet i systemene. Uten dette spør Android «Tillate Chrome å ta
+     * bilder?» første gang et system vil bruke kameraet, og trykker en ansatt
+     * «Ikke tillat», er kameraet borte til admin retter det i Innstillinger.
+     * Som enhetseier gir appen Chrome tilgangen på forhånd (GRANTED), og gir
+     * valget tilbake til den som bruker nettbrettet ved «Fjern lås» (DEFAULT).
+     * Nettsiden selv spør fortsatt én gang i Chrome; det svaret huskes per side.
+     */
+    private void tillatKamera(DevicePolicyManager dpm, ComponentName admin, int tilstand) {
+        for (String p : NokkelRegel.CHROME) {
+            try {
+                dpm.setPermissionGrantState(admin, p, android.Manifest.permission.CAMERA, tilstand);
+            } catch (Exception e) {
+                // Den Chrome-utgaven er ikke installert
+            }
+        }
+    }
+
+    /**
+     * Systemappene som tar bilde for andre (ACTION_IMAGE_CAPTURE). På
+     * emulatoren åpner kamera-appen seg inne i Chromes oppgave og slipper
+     * gjennom låsen uansett, men en produsent kan åpne den i en egen oppgave –
+     * og da må den stå på lista. Bare systemapper: ingen nedlastet app skal
+     * komme gjennom låsen ved å si at den tar bilder.
+     */
+    private static List<String> kameraPakker(Context ctx) {
+        List<String> ut = new ArrayList<>();
+        try {
+            PackageManager pm = ctx.getPackageManager();
+            for (ResolveInfo r : pm.queryIntentActivities(new Intent(MediaStore.ACTION_IMAGE_CAPTURE), 0)) {
+                ApplicationInfo ai = r.activityInfo.applicationInfo;
+                if ((ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0 && !ut.contains(ai.packageName)) {
+                    ut.add(ai.packageName);
+                }
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "kamera", e);
+        }
+        return ut;
     }
 
     /** «Aldri» for tidsavbruddet: det største tallet innstillingen tar. */
