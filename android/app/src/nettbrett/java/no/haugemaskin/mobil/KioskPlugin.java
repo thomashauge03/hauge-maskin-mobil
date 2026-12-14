@@ -14,6 +14,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
 import android.util.Log;
+import android.view.WindowManager;
 
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -169,6 +170,7 @@ public class KioskPlugin extends Plugin {
                 dpm.clearPackagePersistentPreferredActivities(admin, ctx.getPackageName());
                 dpm.setKeyguardDisabled(admin, false);
                 dpm.setLockTaskPackages(admin, new String[0]);
+                giSkjermtidenTilbake(dpm, admin);
                 dpm.clearDeviceOwnerApp(ctx.getPackageName());
                 lager().edit().clear().apply();
                 call.resolve(status());
@@ -204,9 +206,15 @@ public class KioskPlugin extends Plugin {
             dpm.setLockTaskPackages(admin, pakker.toArray(new String[0]));
 
             // Av/på-menyen, så nettbrettet kan startes på nytt. Ingen vei ut.
+            // Statuslinja med klokke og batteri: uten den vises den tom. Varslene
+            // kan fortsatt ikke dras ned (det ville vært LOCK_TASK_FEATURE_NOTIFICATIONS).
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                dpm.setLockTaskFeatures(admin, DevicePolicyManager.LOCK_TASK_FEATURE_GLOBAL_ACTIONS);
+                dpm.setLockTaskFeatures(admin,
+                    DevicePolicyManager.LOCK_TASK_FEATURE_GLOBAL_ACTIONS
+                        | DevicePolicyManager.LOCK_TASK_FEATURE_SYSTEM_INFO);
             }
+
+            holdSkjermenPaa(a, dpm, admin);
 
             IntentFilter hjem = new IntentFilter(Intent.ACTION_MAIN);
             hjem.addCategory(Intent.CATEGORY_HOME);
@@ -233,6 +241,47 @@ public class KioskPlugin extends Plugin {
         }
         varsle();
     }
+
+    /**
+     * Skjermen slukker aldri av seg selv, bare med av/på-knappen. To lag:
+     *  - tidsavbruddet for hele nettbrettet settes til «aldri» (Samsung går
+     *    ellers ikke over ti minutter), så det gjelder også når et system er
+     *    åpent i Chrome. Det gamle tidsavbruddet huskes til «Fjern lås».
+     *  - vinduet til appen holder skjermen på, i tilfelle innstillingen ikke
+     *    tar (eldre Android, eller en produsent som overstyrer den).
+     */
+    private void holdSkjermenPaa(Activity a, DevicePolicyManager dpm, ComponentName admin) {
+        if (a != null) a.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return;
+        try {
+            String naa = Settings.System.getString(getContext().getContentResolver(),
+                Settings.System.SCREEN_OFF_TIMEOUT);
+            if (!lager().contains("skjermtidFor") && naa != null && !ALDRI.equals(naa)) {
+                lager().edit().putString("skjermtidFor", naa).apply();
+            }
+            if (!ALDRI.equals(naa)) {
+                dpm.setSystemSetting(admin, Settings.System.SCREEN_OFF_TIMEOUT, ALDRI);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "skjermtid", e);
+        }
+    }
+
+    /** Ved «Fjern lås»: nettbrettet får tidsavbruddet det hadde før kiosken. */
+    private void giSkjermtidenTilbake(DevicePolicyManager dpm, ComponentName admin) {
+        Activity a = getActivity();
+        if (a != null) a.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return;
+        try {
+            dpm.setSystemSetting(admin, Settings.System.SCREEN_OFF_TIMEOUT,
+                lager().getString("skjermtidFor", "60000"));
+        } catch (Exception e) {
+            Log.w(TAG, "skjermtid tilbake", e);
+        }
+    }
+
+    /** «Aldri» for tidsavbruddet: det største tallet innstillingen tar. */
+    private static final String ALDRI = String.valueOf(Integer.MAX_VALUE);
 
     /**
      * Slipper låsen. Bare stopLockTask: å ta appen ut av lista over tillatte

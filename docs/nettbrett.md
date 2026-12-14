@@ -2,8 +2,12 @@
 
 En egen app for Android-nettbrett som står fast på jobben og bare skal brukes
 til Hauge Maskin. Nettbrettet er låst til appen, omtrent som en
-bestillingsskjerm: ingen hjemskjerm, ingen statuslinje, ingen andre apper. Etter
+bestillingsskjerm: ingen hjemskjerm, ingen varsler, ingen andre apper. Etter
 en omstart starter det rett i appen, låst.
+
+Fra 1.19.5 viser statuslinja klokke og batteri (varslene kan fortsatt ikke dras
+ned), og skjermen slukker aldri av seg selv – bare med av/på-knappen. Et trykk
+på knappen igjen vekker det rett i appen. La nettbrettet stå i lader.
 
 - **Pakke:** `no.haugemaskin.nettbrett`, navn «Hauge Maskin Nettbrett». Den kan
   ligge ved siden av telefonappen (`no.haugemaskin.mobil`). Telefonappen har
@@ -125,7 +129,8 @@ Bruk Hold åpen i stedet for Fjern lås, med mindre nettbrettet skal ut av drift
 ## Ta nettbrettet ut av kiosk-modus
 
 Lås opp → **Fjern lås** → tast PIN-en. Da er appen ikke lenger enhetseier,
-låsen og skjermlåsfritaket er borte, og appen kan avinstalleres som en vanlig
+låsen og skjermlåsfritaket er borte, skjermen får tilbake tidsavbruddet den
+hadde før, og appen kan avinstalleres som en vanlig
 app. Ingen tilbakestilling trengs. Gå deretter inn og avinstaller appen, eller
 velg hvilken hjemskjerm nettbrettet skal bruke.
 
